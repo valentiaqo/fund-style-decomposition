@@ -1,5 +1,6 @@
 # Local context
 CLAUDE.md
+ADR.md
 .env
 
 # Data (raw and processed are not published)
