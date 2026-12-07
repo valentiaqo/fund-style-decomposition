@@ -2,6 +2,7 @@
 CLAUDE.md
 ADR.md
 .env
+local/
 
 # Data (raw and processed are not published)
 data/raw/
