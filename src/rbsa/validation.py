@@ -3,6 +3,9 @@ from enum import Enum
 
 import pandas as pd
 
+DEFAULT_MARKET_MOVE_THRESHOLD: float = 0.001
+DEFAULT_JUMP_THRESHOLD: float = 0.10
+
 
 class Severity(Enum):
     """How serious a data issue is."""
@@ -83,6 +86,24 @@ def validate_calendar(
     return ValidationReport(issues=tuple(issues))
 
 
+def validate_returns(
+    fund_returns: pd.Series,
+    index_returns: pd.DataFrame,
+    market_move_threshold: float = DEFAULT_MARKET_MOVE_THRESHOLD,
+    jump_threshold: float = DEFAULT_JUMP_THRESHOLD,
+) -> ValidationReport:
+    """Look for stale fund prices and extreme returns in aligned daily returns."""
+    issues: list[ValidationIssue] = _check_stale_prices(
+        fund_returns=fund_returns,
+        index_returns=index_returns,
+        market_move_threshold=market_move_threshold,
+    )
+    issues.extend(_check_jumps(series=fund_returns, jump_threshold=jump_threshold))
+    for column in index_returns.columns:
+        issues.extend(_check_jumps(series=index_returns[column], jump_threshold=jump_threshold))
+    return ValidationReport(issues=tuple(issues))
+
+
 def _check_duplicate_dates(prices: pd.DataFrame) -> list[ValidationIssue]:
     duplicates: pd.Index = prices.index[prices.index.duplicated()].unique()
     if duplicates.empty:
@@ -151,3 +172,38 @@ def _check_missing_prices(series: pd.Series) -> list[ValidationIssue]:
             )
         )
     return issues
+
+
+def _check_stale_prices(
+    fund_returns: pd.Series,
+    index_returns: pd.DataFrame,
+    market_move_threshold: float,
+) -> list[ValidationIssue]:
+    market_moved: pd.Series = index_returns.abs().max(axis="columns") > market_move_threshold
+    stale_dates: pd.Index = fund_returns.index[(fund_returns == 0) & market_moved]
+    if stale_dates.empty:
+        return []
+    return [
+        ValidationIssue(
+            check="stale_prices",
+            severity=Severity.WARNING,
+            column=str(fund_returns.name),
+            message=f"{len(stale_dates)} days with zero fund return while the market moved.",
+            dates=tuple(stale_dates),
+        )
+    ]
+
+
+def _check_jumps(series: pd.Series, jump_threshold: float) -> list[ValidationIssue]:
+    jump_dates: pd.Index = series.index[series.abs() > jump_threshold]
+    if jump_dates.empty:
+        return []
+    return [
+        ValidationIssue(
+            check="return_jumps",
+            severity=Severity.WARNING,
+            column=str(series.name),
+            message=f"{len(jump_dates)} returns above {jump_threshold:.0%} in absolute value.",
+            dates=tuple(jump_dates),
+        )
+    ]
