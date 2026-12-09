@@ -44,6 +44,45 @@ def validate_prices(prices: pd.DataFrame) -> ValidationReport:
     return ValidationReport(issues=tuple(issues))
 
 
+def validate_calendar(
+    fund_prices: pd.DataFrame,
+    index_prices: pd.DataFrame,
+) -> ValidationReport:
+    """Compare fund and index dates within the period where both have prices."""
+    fund_dates: pd.DatetimeIndex = fund_prices.dropna(how="any").index
+    index_dates: pd.DatetimeIndex = index_prices.dropna(how="any").index
+    start: pd.Timestamp = max(fund_dates.min(), index_dates.min())
+    end: pd.Timestamp = min(fund_dates.max(), index_dates.max())
+
+    fund_in_period: pd.DatetimeIndex = fund_dates[(fund_dates >= start) & (fund_dates <= end)]
+    index_in_period: pd.DatetimeIndex = index_dates[(index_dates >= start) & (index_dates <= end)]
+
+    issues: list[ValidationIssue] = []
+    only_fund: pd.DatetimeIndex = fund_in_period.difference(other=index_in_period)
+    if not only_fund.empty:
+        issues.append(
+            ValidationIssue(
+                check="fund_dates_without_index",
+                severity=Severity.WARNING,
+                column=None,
+                message=f"{len(only_fund)} fund dates have no index prices.",
+                dates=tuple(only_fund),
+            )
+        )
+    only_index: pd.DatetimeIndex = index_in_period.difference(other=fund_in_period)
+    if not only_index.empty:
+        issues.append(
+            ValidationIssue(
+                check="index_dates_without_fund",
+                severity=Severity.WARNING,
+                column=None,
+                message=f"{len(only_index)} index dates have no fund price.",
+                dates=tuple(only_index),
+            )
+        )
+    return ValidationReport(issues=tuple(issues))
+
+
 def _check_duplicate_dates(prices: pd.DataFrame) -> list[ValidationIssue]:
     duplicates: pd.Index = prices.index[prices.index.duplicated()].unique()
     if duplicates.empty:
