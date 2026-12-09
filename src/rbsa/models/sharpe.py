@@ -39,13 +39,13 @@ def fit_sharpe(
     residuals: pd.Series = pd.Series(
         data=y - x @ optimization.x, index=fund_returns.index, name="residual"
     )
-    alpha: float = float(residuals.mean())
-    sse: float = float(((residuals - alpha) ** 2).sum())
+    selection_return: float = float(residuals.mean())
+    sse: float = float(((residuals - selection_return) ** 2).sum())
     sst: float = float(((fund_returns - fund_returns.mean()) ** 2).sum())
 
     return StyleResult(
         weights=weights,
-        alpha=alpha,
+        selection_return=selection_return,
         r_squared=1.0 - sse / sst,
         residuals=residuals,
         model_name=MODEL_NAME,
