@@ -52,16 +52,16 @@ def validate_calendar(
     index_prices: pd.DataFrame,
 ) -> ValidationReport:
     """Compare fund and index dates within the period where both have prices."""
-    fund_dates: pd.DatetimeIndex = fund_prices.dropna(how="any").index
-    index_dates: pd.DatetimeIndex = index_prices.dropna(how="any").index
+    fund_dates: pd.Index = fund_prices.dropna(how="any").index
+    index_dates: pd.Index = index_prices.dropna(how="any").index
     start: pd.Timestamp = max(fund_dates.min(), index_dates.min())
     end: pd.Timestamp = min(fund_dates.max(), index_dates.max())
 
-    fund_in_period: pd.DatetimeIndex = fund_dates[(fund_dates >= start) & (fund_dates <= end)]
-    index_in_period: pd.DatetimeIndex = index_dates[(index_dates >= start) & (index_dates <= end)]
+    fund_in_period: pd.Index = fund_dates[(fund_dates >= start) & (fund_dates <= end)]
+    index_in_period: pd.Index = index_dates[(index_dates >= start) & (index_dates <= end)]
 
     issues: list[ValidationIssue] = []
-    only_fund: pd.DatetimeIndex = fund_in_period.difference(other=index_in_period)
+    only_fund: pd.Index = fund_in_period.difference(other=index_in_period)
     if not only_fund.empty:
         issues.append(
             ValidationIssue(
@@ -72,7 +72,7 @@ def validate_calendar(
                 dates=tuple(only_fund),
             )
         )
-    only_index: pd.DatetimeIndex = index_in_period.difference(other=fund_in_period)
+    only_index: pd.Index = index_in_period.difference(other=fund_in_period)
     if not only_index.empty:
         issues.append(
             ValidationIssue(
@@ -135,8 +135,8 @@ def _check_non_positive_prices(series: pd.Series) -> list[ValidationIssue]:
 
 
 def _check_missing_prices(series: pd.Series) -> list[ValidationIssue]:
-    first_valid: pd.Timestamp | None = series.first_valid_index()
-    if first_valid is None:
+    valid_dates: pd.Index = series.index[series.notna()]
+    if valid_dates.empty:
         return [
             ValidationIssue(
                 check="missing_prices",
@@ -146,6 +146,7 @@ def _check_missing_prices(series: pd.Series) -> list[ValidationIssue]:
             )
         ]
 
+    first_valid: pd.Timestamp = valid_dates.min()
     missing: pd.Series = series.isna()
     before_start: pd.Index = series.index[missing & (series.index < first_valid)]
     inside: pd.Index = series.index[missing & (series.index > first_valid)]
