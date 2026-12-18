@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=2.1",
     "openpyxl>=3.1",
     "pandas>=2.2.3",
+    "pyyaml>=6.0.2",
     "scipy>=1.14.1",
 ]
 
@@ -21,6 +22,7 @@ dev = [
     "pandas-stubs>=2.2.3",
     "pytest>=8.3",
     "ruff>=0.8",
+    "types-pyyaml>=6.0.12",
 ]
 
 [tool.setuptools.packages.find]

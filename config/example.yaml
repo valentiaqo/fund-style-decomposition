@@ -1,0 +1,44 @@
+data:
+  indices:
+    path: data/raw/indices.csv
+    format:
+      file_type: csv
+      separator: ";"
+      date_column: Date
+      date_format: "%d.%m.%Y"
+      price_columns:
+        INDEX_LARGE: large
+        INDEX_MID: mid
+        INDEX_SMALL: small
+  funds:
+    Fund A:
+      path: data/raw/fund_a.csv
+      format:
+        file_type: csv
+        date_column: Date
+        date_format: "%Y-%m-%d"
+        price_columns:
+          NAV: Fund A
+    Fund B:
+      path: data/raw/fund_b.xlsx
+      format:
+        file_type: xlsx
+        header_row: 2
+        footer_rows: 1
+        date_column: Date
+        price_columns:
+          NAV: Fund B
+
+model:
+  ftol: 1.0e-12
+
+analysis:
+  windows:
+    1M: 21
+    1Y: 252
+    3Y: 756
+    5Y: 1260
+
+validation:
+  market_move_threshold: 0.001
+  jump_threshold: 0.10
