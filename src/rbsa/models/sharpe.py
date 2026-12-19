@@ -19,13 +19,14 @@ def fit_sharpe(
     y: np.ndarray = fund_returns.to_numpy(dtype=float)
     x: np.ndarray = index_returns.to_numpy(dtype=float)
     n_indices: int = x.shape[1]
+    fund_variance: float = float(np.var(y, ddof=1))
 
-    def residual_variance(weights: np.ndarray) -> float:
+    def unexplained_variance_share(weights: np.ndarray) -> float:
         residuals: np.ndarray = y - x @ weights
-        return float(np.var(residuals, ddof=1))
+        return float(np.var(residuals, ddof=1)) / fund_variance
 
     optimization: OptimizeResult = minimize(
-        fun=residual_variance,
+        fun=unexplained_variance_share,
         x0=np.full(shape=n_indices, fill_value=1.0 / n_indices),
         method="SLSQP",
         bounds=[(0.0, 1.0)] * n_indices,

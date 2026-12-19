@@ -1,5 +1,17 @@
+from pathlib import Path
+
 import pandas as pd
 import pytest
+
+from rbsa.config import (
+    AnalysisConfig,
+    DataConfig,
+    ModelConfig,
+    RunConfig,
+    SourceConfig,
+    ValidationConfig,
+)
+from rbsa.loaders import TableFormat
 
 PRICE_COLUMNS: list[str] = ["fund", "large", "mid", "small"]
 REFERENCE_PRICES: list[tuple[float, float, float, float]] = [
@@ -18,10 +30,51 @@ REFERENCE_PRICES: list[tuple[float, float, float, float]] = [
 
 
 @pytest.fixture
-def reference_returns() -> pd.DataFrame:
-    prices: pd.DataFrame = pd.DataFrame(
+def reference_prices() -> pd.DataFrame:
+    return pd.DataFrame(
         data=REFERENCE_PRICES,
         columns=PRICE_COLUMNS,
-        index=pd.bdate_range(start="2026-11-02", periods=11),
+        index=pd.bdate_range(start="2026-11-02", periods=11, name="date"),
     )
-    return prices.pct_change(fill_method=None).iloc[1:]
+
+
+@pytest.fixture
+def reference_returns(reference_prices: pd.DataFrame) -> pd.DataFrame:
+    return reference_prices.pct_change(fill_method=None).iloc[1:]
+
+
+@pytest.fixture
+def reference_config(reference_prices: pd.DataFrame, tmp_path: Path) -> RunConfig:
+    """Config with price files on disk: Fund A is the reference fund, Fund B copies mid."""
+    return RunConfig(
+        data=DataConfig(
+            indices=_save_source(
+                prices=reference_prices[["large", "mid", "small"]], path=tmp_path / "indices.csv"
+            ),
+            funds={
+                "Fund A": _save_source(
+                    prices=reference_prices[["fund"]].set_axis(labels=["Fund A"], axis="columns"),
+                    path=tmp_path / "fund_a.csv",
+                ),
+                "Fund B": _save_source(
+                    prices=reference_prices[["mid"]].set_axis(labels=["Fund B"], axis="columns"),
+                    path=tmp_path / "fund_b.csv",
+                ),
+            },
+        ),
+        model=ModelConfig(ftol=1e-12),
+        analysis=AnalysisConfig(windows={"6D": 6, "20D": 20}),
+        validation=ValidationConfig(market_move_threshold=0.001, jump_threshold=0.10),
+    )
+
+
+def _save_source(prices: pd.DataFrame, path: Path) -> SourceConfig:
+    prices.to_csv(path_or_buf=path)
+    return SourceConfig(
+        path=path,
+        format=TableFormat(
+            file_type="csv",
+            date_column="date",
+            price_columns={column: column for column in prices.columns},
+        ),
+    )
