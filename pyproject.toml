@@ -9,8 +9,41 @@ description = "Returns-based style analysis of actively managed Swiss equity fun
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "matplotlib>=3.9.2",
+    "numpy>=2.1",
+    "openpyxl>=3.1",
     "pandas>=2.2.3",
+    "pyyaml>=6.0.2",
+    "scipy>=1.14.1",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.13",
+    "pandas-stubs>=2.2.3",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "types-pyyaml>=6.0.12",
+]
+
+[project.scripts]
+rbsa = "rbsa.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

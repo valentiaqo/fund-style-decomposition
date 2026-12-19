@@ -1,10 +1,15 @@
 # Local context
 CLAUDE.md
+ADR.md
 .env
+local/
 
 # Data (raw and processed are not published)
 data/raw/
 data/processed/
+
+# Run results
+results/
 
 # Python
 __pycache__/
