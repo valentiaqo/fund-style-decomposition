@@ -26,6 +26,9 @@ dev = [
     "types-pyyaml>=6.0.12",
 ]
 
+[project.scripts]
+rbsa = "rbsa.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
