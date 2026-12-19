@@ -8,6 +8,9 @@ local/
 data/raw/
 data/processed/
 
+# Run results
+results/
+
 # Python
 __pycache__/
 *.py[cod]
