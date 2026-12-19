@@ -40,6 +40,18 @@ def test_fund_copying_one_index_gets_full_weight_on_it(reference_returns: pd.Dat
     assert result.selection_return == pytest.approx(0.0, abs=1e-10)
 
 
+def test_weights_do_not_depend_on_the_scale_of_returns(reference_returns: pd.DataFrame) -> None:
+    small_returns: pd.DataFrame = reference_returns * 0.01
+
+    result: StyleResult = fit_sharpe(
+        fund_returns=small_returns["fund"],
+        index_returns=small_returns[INDEX_NAMES],
+    )
+
+    np.testing.assert_allclose(actual=result.weights, desired=[0.5959, 0.2963, 0.1078], atol=1e-4)
+    assert result.r_squared == pytest.approx(0.9904, abs=1e-4)
+
+
 def test_rejects_different_dates(reference_returns: pd.DataFrame) -> None:
     with pytest.raises(ValueError, match="identical dates"):
         fit_sharpe(
