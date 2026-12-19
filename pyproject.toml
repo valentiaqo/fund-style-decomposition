@@ -9,6 +9,7 @@ description = "Returns-based style analysis of actively managed Swiss equity fun
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "matplotlib>=3.9.2",
     "numpy>=2.1",
     "openpyxl>=3.1",
     "pandas>=2.2.3",

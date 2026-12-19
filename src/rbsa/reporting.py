@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from rbsa.charts import save_charts
 from rbsa.pipeline import RunResult
 
 FULL_PERIOD_NAME: str = "full"
@@ -21,7 +22,7 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 
 def save_run(result: RunResult, config_path: Path, results_dir: Path) -> Path:
-    """Write result tables, a copy of the config and run metadata to a new folder."""
+    """Write result tables, charts, a copy of the config and run metadata to a new folder."""
     created_at: datetime = datetime.now()
     run_dir: Path = results_dir / created_at.strftime(RUN_ID_FORMAT)
     run_dir.mkdir(parents=True)
@@ -29,6 +30,7 @@ def save_run(result: RunResult, config_path: Path, results_dir: Path) -> Path:
     weights_table(result=result).to_csv(path_or_buf=run_dir / "weights.csv", index=False)
     metrics_table(result=result).to_csv(path_or_buf=run_dir / "metrics.csv", index=False)
     quality_table(result=result).to_csv(path_or_buf=run_dir / "quality.csv", index=False)
+    save_charts(result=result, charts_dir=run_dir / "charts")
     shutil.copyfile(src=config_path, dst=run_dir / "config.yaml")
     _write_run_info(path=run_dir / "run_info.json", created_at=created_at)
 
